@@ -1,4 +1,4 @@
-name: Build Godot Android CSharp yapma
+name: Build Godot Android CSharp
 
 on:
   workflow_dispatch:
@@ -28,6 +28,11 @@ jobs:
       - name: Compile Godot for Android with C# (Mono) Support
         run: |
           scons platform=android target=editor dev_build=yes module_mono_enabled=yes -j$(nproc)
+
+      - name: List All Output Files
+        run: |
+          echo "=== BIN KLASORU ICERIGI ==="
+          ls -la bin/
 
       - name: Upload Android Build Artifact
         uses: actions/upload-artifact@v4
