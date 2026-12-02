@@ -13,7 +13,8 @@ jobs:
         run: |
           wget https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_mono_linux_x86_64.zip
           unzip Godot_v4.3-stable_mono_linux_x86_64.zip
-          find . -name "Godot*" -type f
+          ls -R
+          find . -type f -name "Godot*" | head -n 20
 
       - name: Export Sablonlarini Indir
         run: |
@@ -35,7 +36,8 @@ jobs:
           ANDROID_HOME: /usr/local/lib/android/sdk
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: |
-          BIN=$(find . -type f -name "Godot_v4.3-stable_mono_linux_x86_64" | head -n 1)
+          ls -R
+          BIN=$(find . -type f -name "Godot_v4.3*" ! -name "*.zip" ! -name "*.tpz" | head -n 1)
           echo "Bulunan Godot: $BIN"
           chmod +x "$BIN"
           mkdir -p build
