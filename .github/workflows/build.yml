@@ -1,52 +1,64 @@
 name: Godot C++ Android Build
 
 'on':
-  workflow_dispatch:
-  push:
-    branches:
-      - main
+workflow_dispatch:
+push:
+branches:
+- main
+
+permissions:
+contents: read
 
 jobs:
-  build:
-    runs-on: ubuntu-22.04
+build:
+runs-on: ubuntu-22.04
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          repository: godotengine/godot-cpp
-          ref: godot-4.4-stable
-          submodules: recursive
+steps:
+  - name: Checkout Godot C++
+    uses: actions/checkout@v7
+    with:
+      repository: godotengine/godot-cpp
+      ref: godot-4.4-stable
+      submodules: recursive
 
-      - name: Setup Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
+  - name: Setup Java 17
+    uses: actions/setup-java@v6
+    with:
+      distribution: temurin
+      java-version: '17'
 
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y scons build-essential
+  - name: Install build tools
+    run: |
+      sudo apt-get update
+      sudo apt-get install -y build-essential scons
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+  - name: Setup Android SDK
+    uses: android-actions/setup-android@v4
+    with:
+      packages: 'platform-tools'
 
-      - name: Install Android NDK
-        run: |
-          sdkmanager --install "ndk;23.2.8568313"
+  - name: Install Android NDK
+    run: |
+      sdkmanager --install "ndk;23.2.8568313"
 
-      - name: Set NDK environment
-        run: |
-          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/23.2.8568313" >> $GITHUB_ENV
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/23.2.8568313" >> $GITHUB_ENV
+  - name: Configure NDK
+    run: |
+      echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/23.2.8568313" >> $GITHUB_ENV
+      echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/23.2.8568313" >> $GITHUB_ENV
 
-      - name: Build
-        run: |
-          scons platform=android target=template_release arch=arm64
+  - name: Check Android NDK
+    run: |
+      echo "Android SDK: $ANDROID_HOME"
+      echo "Android NDK: $ANDROID_NDK_ROOT"
+      ls "$ANDROID_NDK_ROOT"
 
-      - name: Upload
-        uses: actions/upload-artifact@v4
-        with:
-          name: godot-cpp-android
-          path: bin/
+  - name: Build Godot C++
+    run: |
+      scons platform=android target=template_release arch=arm64 -j2
+
+  - name: Upload compiled library
+    uses: actions/upload-artifact@v4
+    with:
+      name: godot-cpp-android-arm64
+      path: bin/
+      if-no-files-found: error
