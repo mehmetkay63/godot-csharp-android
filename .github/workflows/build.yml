@@ -1,7 +1,7 @@
 name: Build Custom Godot CSharp 2D
 
 on:
-  workflow_dispatch: # Elle tetiklemek için
+  workflow_dispatch:
 
 jobs:
   build-android-csharp:
@@ -20,13 +20,9 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/godotengine/godot.git godot-src
 
-      - name: Configure CSharp and 2D Modules
+      - name: Compile Godot with CSharp (Mono) for 2D
         run: |
           cd godot-src
-          # Burada SCons kullanarak C# (mono=yes) desteğini açıyoruz ve gereksiz modülleri sınırlandırıyoruz
-          echo "C# modülleri aktif ediliyor..."
-          
-      - name: Test Build Configuration
-        run: |
-          echo "Altyapı hazır! Gerçek derleme komutlarını buraya ekleyeceğiz."
+          # SCons kullanarak C# (mono=yes) ve hedef platformu belirleyerek derlemeyi başlatıyoruz
+          scons platform=linuxbsd target=editor dev_build=yes mono=yes -j$(nprcs) || scons platform=linuxbsd target=editor dev_build=yes mono=yes
           
