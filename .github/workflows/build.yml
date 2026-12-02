@@ -1,88 +1,43 @@
 name: Godot C# Android Yap
+
 on:
   workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Kodu Al
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: .NET Kur
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
-
-      - name: Godot C# Editor Indir
+      - name: Godot Indir
         run: |
-          wget https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_mono_linux_x86_64.zip
+          wget https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_mono_linux_x86_64.zip
           unzip Godot_v4.3-stable_mono_linux_x86_64.zip
-          chmod +x Godot_v4.3-stable_mono_linux_x86_64/Godot_v4.3-stable_mono_linux_x86_64
-          ls -lh
+          ls -R
+          find . -name "Godot*" -type f
 
-      - name: Android Template Indir
+      - name: Export Sablonlarini Indir
         run: |
-          mkdir -p ~/.local/share/godot/export_templates/4.3.stable.mono
-          wget https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_mono_export_templates.tpz
-          unzip Godot_v4.3-stable_mono_export_templates.tpz -d ~/.local/share/godot/export_templates/4.3.stable.mono
-          mv ~/.local/share/godot/export_templates/4.3.stable.mono/templates/* ~/.local/share/godot/export_templates/4.3.stable.mono/ || true
-          ls -lh ~/.local/share/godot/export_templates/4.3.stable.mono/
+          wget https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
+          unzip Godot_v4.3-stable_export_templates.tpz -d ~/.local/share/godot/export_templates/4.3.stable
+          mv ~/.local/share/godot/export_templates/4.3.stable/templates/* ~/.local/share/godot/export_templates/4.3.stable/ || true
+          ls ~/.local/share/godot/export_templates/4.3.stable/
 
-      - name: Export Ayarı Yoksa Oluştur
-        run: |
-          if [ ! -f export_presets.cfg ]; then
-          cat > export_presets.cfg <<'EOF'
-          [preset.0]
-          name="Android"
-          platform="Android"
-          runnable=true
-          dedicated_server=false
-          custom_features=""
-          export_filter="all_resources"
-          include_filter=""
-          exclude_filter=""
-          export_path="godot-csharp-android.apk"
-          encryption_include_filters=""
-          encryption_exclude_filters=""
-          encrypt_pck=false
-          encrypt_directory=false
-          [preset.0.options]
-          custom_template/debug=""
-          custom_template/release=""
-          gradle_build/use_gradle_build=false
-          gradle_build/gradle_build_directory="android/build"
-          gradle_build/android_sdk_path=""
-          gradle_build/use_gradle_build=false
-          architectures/armeabi-v7a=true
-          architectures/arm64-v8a=true
-          architectures/x86=false
-          architectures/x86_64=false
-          version/code=1
-          version/name="1.0"
-          package/unique_name="com.mehmet.game"
-          package/name="Godot Game"
-          package/signed=true
-          launcher_icons/main_192x192=""
-          launcher_icons/main_144x144=""
-          launcher_icons/main_96x96=""
-          launcher_icons/main_72x72=""
-          launcher_icons/main_48x48=""
-          launcher_icons/main_32x32=""
-          graphics/opengl_debug=false
-          xr_features/xr_mode=0
-          permissions/access_network_state=true
-          permissions/internet=true
-          EOF
-          fi
-          cat export_presets.cfg
+      - name: Android SDK Kur
+        uses: android-actions/setup-android@v3
 
       - name: APK Yap
         run: |
-          ./Godot_v4.3-stable_mono_linux_x86_64/Godot_v4.3-stable_mono_linux_x86_64 --headless --export-debug "Android" godot-csharp-android.apk || ./Godot_v4.3-stable_mono_linux_x86_64/Godot_v4.3-stable_mono_linux_x86_64 --headless --export-release "Android" godot-csharp-android.apk
-          ls -lh *.apk || true
+          BIN=$(find . -maxdepth 2 -type f -name "Godot_v4.3*" | head -n 1)
+          echo "Bulunan Godot: $BIN"
+          chmod +x "$BIN"
+          mkdir -p build
+          "$BIN" --headless --export-release "Android" build/game.apk || "$BIN" --headless --export-debug "Android" build/game.apk
+          ls -lh build/
 
-      - name: APK Kaydet
+      - name: APK Yukle
         uses: actions/upload-artifact@v4
         with:
-          name: godot-csharp-android
-          path: godot-csharp-android.apk
+          name: game-apk
+          path: build/game.apk
