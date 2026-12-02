@@ -1,60 +1,159 @@
-name: Godot C++ Android Build
+name: Godot C++ Test Android Build
 
 'on':
-  workflow_dispatch:
-  push:
-    branches:
-      - main
+workflow_dispatch:
+push:
+branches:
+- main
 
 permissions:
-  contents: read
+contents: read
 
 jobs:
-  build:
-    runs-on: ubuntu-22.04
+build:
+runs-on: ubuntu-22.04
 
-    steps:
-      - name: Checkout Godot C++
-        uses: actions/checkout@v7
-        with:
-          repository: godotengine/godot-cpp
-          ref: godot-4.4-stable
-          submodules: recursive
+steps:
+  - name: Checkout Project
+    uses: actions/checkout@v4
 
-      - name: Setup Java 17
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '17'
+  - name: Setup Java
+    uses: actions/setup-java@v4
+    with:
+      distribution: temurin
+      java-version: '17'
 
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential scons
+  - name: Checkout Godot C++
+    uses: actions/checkout@v4
+    with:
+      repository: godotengine/godot-cpp
+      ref: godot-4.4-stable
+      path: godot-cpp
+      submodules: recursive
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
+  - name: Install Dependencies
+    run: |
+      sudo apt-get update
+      sudo apt-get install -y build-essential scons python3
 
-      - name: Install Android NDK
-        run: |
-          sdkmanager --install "ndk;23.2.8568313"
+  - name: Install Android NDK
+    run: |
+      yes | sdkmanager --licenses || true
+      sdkmanager --install "ndk;23.2.8568313"
 
-      - name: Configure NDK
-        run: |
-          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/23.2.8568313" >> $GITHUB_ENV
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/23.2.8568313" >> $GITHUB_ENV
+  - name: Configure Android
+    run: |
+      echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/23.2.8568313" >> $GITHUB_ENV
+      echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/23.2.8568313" >> $GITHUB_ENV
 
-      - name: Check NDK
-        run: |
-          ls "$ANDROID_NDK_ROOT"
+  - name: Create C++ Files
+    run: |
+      mkdir -p src bin
 
-      - name: Build Godot C++
-        run: |
-          scons platform=android target=template_release arch=arm64 -j2
+      cat > src/Test.h <<'EOF'
+      #ifndef TEST_H
+      #define TEST_H
 
-      - name: Upload compiled files
-        uses: actions/upload-artifact@v4
-        with:
-          name: godot-cpp-android-arm64
-          path: bin/
-          if-no-files-found: error
+      #include <godot_cpp/classes/label.hpp>
+      #include <godot_cpp/core/class_db.hpp>
+
+      using namespace godot;
+
+      class Test : public Label {
+          GDCLASS(Test, Label)
+
+      protected:
+          static void _bind_methods() {}
+
+      public:
+          void _ready() override;
+      };
+
+      #endif
+      EOF
+
+      cat > src/Test.cpp <<'EOF'
+      #include "Test.h"
+
+      void Test::_ready() {
+          set_text("1234");
+      }
+      EOF
+
+      cat > src/register_types.cpp <<'EOF'
+      #include "Test.h"
+      #include <godot_cpp/godot.hpp>
+
+      using namespace godot;
+
+      void initialize_test_module(ModuleInitializationLevel level) {
+          if (level == MODULE_INITIALIZATION_LEVEL_SCENE) {
+              ClassDB::register_class<Test>();
+          }
+      }
+
+      void uninitialize_test_module(ModuleInitializationLevel level) {}
+
+      extern "C" {
+
+      GDExtensionBool GDE_EXPORT test_library_init(
+          GDExtensionInterfaceGetProcAddress get_proc_address,
+          GDExtensionClassLibraryPtr library,
+          GDExtensionInitialization *initialization
+      ) {
+          GDExtensionBinding::InitObject init_obj(
+              get_proc_address,
+              library,
+              initialization
+          );
+
+          init_obj.register_initializer(initialize_test_module);
+          init_obj.register_terminator(uninitialize_test_module);
+          init_obj.set_minimum_library_initialization_level(
+              MODULE_INITIALIZATION_LEVEL_SCENE
+          );
+
+          return init_obj.init();
+      }
+
+      }
+      EOF
+
+      cat > SConstruct <<'EOF'
+      #!/usr/bin/env python
+
+      env = SConscript("godot-cpp/SConstruct")
+
+      env.Append(CPPPATH=["src"])
+
+      sources = [
+          "src/Test.cpp",
+          "src/register_types.cpp"
+      ]
+
+      env.SharedLibrary("bin/libtest", sources)
+      EOF
+
+      cat > test.gdextension <<'EOF'
+      [configuration]
+
+      entry_symbol = "test_library_init"
+      compatibility_minimum = "4.4"
+
+      [libraries]
+
+      android.release.arm64 = "res://bin/libtest.so"
+      EOF
+
+  - name: Build C++ Extension
+    run: |
+      scons platform=android target=template_release arch=arm64 -j2
+
+  - name: Upload SO Library
+    uses: actions/upload-artifact@v4
+    with:
+      name: Godot-Test-Android
+      path: |
+        bin/
+        test.gdextension
+      if-no-files-found: error
