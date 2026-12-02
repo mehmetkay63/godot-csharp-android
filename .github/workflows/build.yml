@@ -23,6 +23,9 @@ jobs:
       - name: Compile Godot with CSharp (Mono) for 2D
         run: |
           cd godot-src
-          # SCons kullanarak C# (mono=yes) ve hedef platformu belirleyerek derlemeyi başlatıyoruz
-          scons platform=linuxbsd target=editor dev_build=yes mono=yes -j$(nprcs) || scons platform=linuxbsd target=editor dev_build=yes mono=yes
+          # SCons'un güncel sürümünü yüklüyoruz (Godot son sürümleri için SCons 4.4+ gerektirir)
+          python3 -m pip install --upgrade scons
+          
+          # Derleme işlemini işlemci çekirdeklerini tam kapasite kullanarak (nproc) başlatıyoruz
+          scons platform=linuxbsd target=editor dev_build=yes mono=yes -j$(nproc)
           
