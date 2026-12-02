@@ -1,49 +1,55 @@
-name: Godot C# Android Yap
+name: Build Godot CSharp
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ "main" ]
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  build-godot:
+    runs-on: ubuntu-22.04
+    
     steps:
-      - uses: actions/checkout@v4
+    - name: Checkout Repository
+      uses: actions/checkout@v4
+      with:
+        repository: 'godotengine/godot'
+        ref: '4.3-stable'
+        submodules: 'recursive'
 
-      - name: .NET Kur
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
+    - name: Set up Python
+      uses: setup-python@v5
+      with:
+        python-version: '3.11'
 
-      - name: Godot Indir
-        run: |
-          wget https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_mono_linux_x86_64.zip
-          unzip Godot_v4.3-stable_mono_linux_x86_64.zip
-          ls -R
+    - name: Install Dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y \
+          scons \
+          pkg-config \
+          libx11-dev \
+          libxcursor-dev \
+          libxi-dev \
+          libxinerama-dev \
+          libxrandr-dev \
+          libxext-dev \
+          libgl1-mesa-dev \
+          libglu1-mesa-dev \
+          build-essential
 
-      - name: Export Sablonlarini Indir
-        run: |
-          wget https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
-          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
-          unzip Godot_v4.3-stable_export_templates.tpz -d ~/.local/share/godot/export_templates/4.3.stable
-          mv ~/.local/share/godot/export_templates/4.3.stable/templates/* ~/.local/share/godot/export_templates/4.3.stable/ || true
-          ls ~/.local/share/godot/export_templates/4.3.stable/
+    - name: Setup .NET SDK (Required for C# / Mono)
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '8.0.x'
 
-      - name: APK Yap
-        env:
-          ANDROID_HOME: /usr/local/lib/android/sdk
-          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-          DOTNET_CLI_TELEMETRY_OPTOUT: '1'
-        run: |
-          BIN=$(find . -type f -name "Godot_v4.3*" ! -name "*.zip" ! -name "*.tpz" | head -n 1)
-          echo "Bulunan Godot: $BIN"
-          chmod +x "$BIN"
-          mkdir -p build
-          "$BIN" --headless --import
-          "$BIN" --headless --export-debug "Android" build/game.apk
-          ls -lh build/
+    - name: Compile Godot with C# (Mono) Support
+      run: |
+        scons platform=linuxbsd target=editor dev_build=yes module_mono_enabled=yes -j$(nproc)
 
-      - name: APK Yukle
-        uses: actions/upload-artifact@v4
-        with:
-          name: game-apk
-          path: build/game.apk
+    - name: Upload Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: godot-editor-csharp
+        path: bin/*
+        
