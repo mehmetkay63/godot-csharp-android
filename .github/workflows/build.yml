@@ -27,7 +27,6 @@ jobs:
 
       - name: Compile Godot for Android with C# (Mono) Support
         run: |
-          # Mono glue kodlarını üret ve Android platformu için derle
           scons platform=android target=editor dev_build=yes module_mono_enabled=yes -j$(nproc)
 
       - name: Upload Android Build Artifact
