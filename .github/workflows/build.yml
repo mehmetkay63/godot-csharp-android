@@ -1,34 +1,34 @@
-name: Build Godot C++ Android
+name: Godot C++ Android Build
 
-on:
-workflow_dispatch:
+'on':
+  workflow_dispatch:
+  push:
+    branches:
+      - main
 
 jobs:
-build:
-runs-on: ubuntu-22.04
+  build:
+    runs-on: ubuntu-22.04
 
-steps:
-  - name: Download godot-cpp
-    uses: actions/checkout@v4
-    with:
-      repository: godotengine/godot-cpp
-      ref: godot-4.4-stable
-      submodules: recursive
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          repository: godotengine/godot-cpp
+          ref: godot-4.4-stable
+          submodules: recursive
 
-  - name: Install dependencies
-    run: |
-      sudo apt-get update
-      sudo apt-get install -y build-essential scons
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y scons build-essential
 
-  - name: Setup Android SDK
-    uses: android-actions/setup-android@v3
+      - name: Build
+        run: |
+          scons platform=android target=template_release arch=arm64
 
-  - name: Build Android ARM64
-    run: |
-      scons platform=android target=template_release arch=arm64
-
-  - name: Upload library
-    uses: actions/upload-artifact@v4
-    with:
-      name: godot-cpp-android-arm64
-      path: bin/
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-cpp-android
+          path: bin/
