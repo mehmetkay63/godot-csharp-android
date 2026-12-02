@@ -10,15 +10,15 @@ jobs:
     runs-on: ubuntu-22.04
     
     steps:
-    - name: Checkout Repository
+    - name: Checkout Godot Source
       uses: actions/checkout@v4
       with:
-        repository: 'godotengine/godot'
+        repository: godotengine/godot
         ref: '4.3-stable'
         submodules: 'recursive'
 
     - name: Set up Python
-      uses: setup-python@v5
+      uses: actions/setup-python@v5
       with:
         python-version: '3.11'
 
