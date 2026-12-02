@@ -35,7 +35,7 @@ jobs:
           ANDROID_HOME: /usr/local/lib/android/sdk
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: |
-          BIN=$(find . -maxdepth 2 -type f -name "Godot_v4.3-stable_mono_linux_x86_64" | head -n 1)
+          BIN=$(find . -type f -name "Godot_v4.3-stable_mono_linux_x86_64" | head -n 1)
           echo "Bulunan Godot: $BIN"
           chmod +x "$BIN"
           mkdir -p build
