@@ -1,6 +1,6 @@
 name: Godot C++ Android Build
 
-'on':
+on:
   workflow_dispatch:
   push:
     branches:
@@ -22,6 +22,18 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y scons build-essential
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK
+        run: |
+          sdkmanager --install "ndk;23.2.8568313"
+
+      - name: Set NDK environment
+        run: |
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/23.2.8568313" >> $GITHUB_ENV
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/23.2.8568313" >> $GITHUB_ENV
 
       - name: Build
         run: |
