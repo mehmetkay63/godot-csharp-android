@@ -1,31 +1,34 @@
-name: Build Custom Godot CSharp 2D
+name: Build Godot C++ Android
 
 on:
-  workflow_dispatch:
+workflow_dispatch:
 
 jobs:
-  build-android-csharp:
-    runs-on: ubuntu-22.04
-    
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
+build:
+runs-on: ubuntu-22.04
 
-      - name: Install Dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential scons pkg-config libx11-dev libxcursor-dev libxi-dev libxinerama-dev libxrandr-dev libxext-dev libgl1-mesa-dev libglu1-mesa-dev yasm python3 python3-pip tzdata
+steps:
+  - name: Download godot-cpp
+    uses: actions/checkout@v4
+    with:
+      repository: godotengine/godot-cpp
+      ref: godot-4.4-stable
+      submodules: recursive
 
-      - name: Clone Godot Engine Source
-        run: |
-          git clone --depth 1 https://github.com/godotengine/godot.git godot-src
+  - name: Install dependencies
+    run: |
+      sudo apt-get update
+      sudo apt-get install -y build-essential scons
 
-      - name: Compile Godot with CSharp (Mono) for 2D
-        run: |
-          cd godot-src
-          # Eksik olan zstandard modülünü ve güncel scons'u pip ile yüklüyoruz
-          python3 -m pip install --upgrade scons zstandard
-          
-          # Derlemeyi başlatıyoruz
-          scons platform=linuxbsd target=editor dev_build=yes mono=yes -j$(nproc)
-          
+  - name: Setup Android SDK
+    uses: android-actions/setup-android@v3
+
+  - name: Build Android ARM64
+    run: |
+      scons platform=android target=template_release arch=arm64
+
+  - name: Upload library
+    uses: actions/upload-artifact@v4
+    with:
+      name: godot-cpp-android-arm64
+      path: bin/
