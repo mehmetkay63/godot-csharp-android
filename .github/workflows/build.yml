@@ -8,8 +8,9 @@ jobs:
     runs-on: ubuntu-latest
     
     steps:
-      - name: Checkout Godot Source
-        uses: actions/checkout@v4
+      - name: Clone Godot Source Code
+        run: |
+          git clone -b 4.3-stable https://github.com/godotengine/godot.git .
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -28,11 +29,6 @@ jobs:
       - name: Compile Godot for Android with C# (Mono) Support
         run: |
           scons platform=android target=editor dev_build=yes module_mono_enabled=yes -j$(nproc)
-
-      - name: List All Output Files
-        run: |
-          echo "=== BIN KLASORU ICERIGI ==="
-          ls -la bin/
 
       - name: Upload Android Build Artifact
         uses: actions/upload-artifact@v4
