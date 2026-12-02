@@ -1,0 +1,16 @@
+name: Godot C# Android Yap
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Godot C# Android Editor Indir
+        run: |
+          wget https://github.com/godotengine/godot-builds/releases/download/4.3-stable/mono_android_editor.apk -O godot-csharp-android.apk
+          ls -lh
+      - name: APK Kaydet
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-csharp-android
+          path: godot-csharp-android.apk
