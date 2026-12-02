@@ -9,12 +9,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: .NET Kur
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
       - name: Godot Indir
         run: |
           wget https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_mono_linux_x86_64.zip
           unzip Godot_v4.3-stable_mono_linux_x86_64.zip
           ls -R
-          find . -type f -name "Godot*" | head -n 20
 
       - name: Export Sablonlarini Indir
         run: |
@@ -24,24 +28,18 @@ jobs:
           mv ~/.local/share/godot/export_templates/4.3.stable/templates/* ~/.local/share/godot/export_templates/4.3.stable/ || true
           ls ~/.local/share/godot/export_templates/4.3.stable/
 
-      - name: SDK Kontrol
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
-          ls /usr/local/lib/android/sdk/
-          ls /usr/local/lib/android/sdk/build-tools/ || true
-
       - name: APK Yap
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+          DOTNET_CLI_TELEMETRY_OPTOUT: '1'
         run: |
-          ls -R
           BIN=$(find . -type f -name "Godot_v4.3*" ! -name "*.zip" ! -name "*.tpz" | head -n 1)
           echo "Bulunan Godot: $BIN"
           chmod +x "$BIN"
           mkdir -p build
-          "$BIN" --headless --export-release "Android" build/game.apk || "$BIN" --headless --export-debug "Android" build/game.apk
+          "$BIN" --headless --import
+          "$BIN" --headless --export-debug "Android" build/game.apk
           ls -lh build/
 
       - name: APK Yukle
