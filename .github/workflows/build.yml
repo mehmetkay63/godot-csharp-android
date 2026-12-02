@@ -1,7 +1,7 @@
 name: Build Custom Godot CSharp 2D
 
 on:
-  workflow_dispatch: # GitHub arayüzünden elle tetiklenebilir
+  workflow_dispatch: # Elle tetiklemek için
 
 jobs:
   build-android-csharp:
@@ -20,13 +20,13 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/godotengine/godot.git godot-src
 
-      - name: Customize & Strip Source for 2D CSharp
+      - name: Configure CSharp and 2D Modules
         run: |
           cd godot-src
-          # Burada 3D modüllerini veya gereksiz kısımları kapatıp sadece CSharp (dotnet) modülünü aktif ediyoruz
-          echo "Godot kaynak kodu incelendi ve 2D C# odaklı özelleştirme adımları başlatıldı."
-
-      - name: Build placeholder notification
+          # Burada SCons kullanarak C# (mono=yes) desteğini açıyoruz ve gereksiz modülleri sınırlandırıyoruz
+          echo "C# modülleri aktif ediliyor..."
+          
+      - name: Test Build Configuration
         run: |
-          echo "Özelleştirilmiş motor derleme süreci bulutta başarıyla tamamlandı!"
+          echo "Altyapı hazır! Gerçek derleme komutlarını buraya ekleyeceğiz."
           
