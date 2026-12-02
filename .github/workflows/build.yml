@@ -1,46 +1,52 @@
 name: Godot C++ Android Build
 
-on:
-  workflow_dispatch:
-  push:
-    branches:
-      - main
+'on':
+workflow_dispatch:
+push:
+branches:
+- main
 
 jobs:
-  build:
-    runs-on: ubuntu-22.04
+build:
+runs-on: ubuntu-22.04
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          repository: godotengine/godot-cpp
-          ref: godot-4.4-stable
-          submodules: recursive
+steps:
+  - name: Checkout
+    uses: actions/checkout@v4
+    with:
+      repository: godotengine/godot-cpp
+      ref: godot-4.4-stable
+      submodules: recursive
 
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y scons build-essential
+  - name: Setup Java 17
+    uses: actions/setup-java@v4
+    with:
+      distribution: temurin
+      java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+  - name: Install dependencies
+    run: |
+      sudo apt-get update
+      sudo apt-get install -y scons build-essential
 
-      - name: Install Android NDK
-        run: |
-          sdkmanager --install "ndk;23.2.8568313"
+  - name: Setup Android SDK
+    uses: android-actions/setup-android@v3
 
-      - name: Set NDK environment
-        run: |
-          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/23.2.8568313" >> $GITHUB_ENV
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/23.2.8568313" >> $GITHUB_ENV
+  - name: Install Android NDK
+    run: |
+      sdkmanager --install "ndk;23.2.8568313"
 
-      - name: Build
-        run: |
-          scons platform=android target=template_release arch=arm64
+  - name: Set NDK environment
+    run: |
+      echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/23.2.8568313" >> $GITHUB_ENV
+      echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/23.2.8568313" >> $GITHUB_ENV
 
-      - name: Upload
-        uses: actions/upload-artifact@v4
-        with:
-          name: godot-cpp-android
-          path: bin/
+  - name: Build
+    run: |
+      scons platform=android target=template_release arch=arm64
+
+  - name: Upload
+    uses: actions/upload-artifact@v4
+    with:
+      name: godot-cpp-android
+      path: bin/
