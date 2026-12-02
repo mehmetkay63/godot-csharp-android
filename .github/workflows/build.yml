@@ -26,13 +26,13 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
-      - name: Compile Godot for Android with C# (Mono) Support
+      - name: Compile Godot Android Export Template with C# Support
         run: |
-          scons platform=android target=editor dev_build=yes module_mono_enabled=yes -j$(nproc)
+          scons platform=android target=template_release dev_build=yes module_mono_enabled=yes -j$(nproc)
 
       - name: Upload Android Build Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: godot-android-csharp
+          name: godot-android-csharp-template
           path: bin/*
           
