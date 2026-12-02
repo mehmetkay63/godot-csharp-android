@@ -1,55 +1,38 @@
-name: Build Godot CSharp
+name: Build Godot Android CSharp
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ "main" ]
 
 jobs:
-  build-godot:
-    runs-on: ubuntu-22.04
+  build-android:
+    runs-on: ubuntu-latest
     
     steps:
-    - name: Checkout Godot Source
-      uses: actions/checkout@v4
-      with:
-        repository: godotengine/godot
-        ref: '4.3-stable'
-        submodules: 'recursive'
+      - name: Checkout Godot Source
+        uses: actions/checkout@v4
 
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.11'
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
 
-    - name: Install Dependencies
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y \
-          scons \
-          pkg-config \
-          libx11-dev \
-          libxcursor-dev \
-          libxi-dev \
-          libxinerama-dev \
-          libxrandr-dev \
-          libxext-dev \
-          libgl1-mesa-dev \
-          libglu1-mesa-dev \
-          build-essential
+      - name: Install Dependencies
+        run: |
+          pip install scons==4.8.0
 
-    - name: Setup .NET SDK (Required for C# / Mono)
-      uses: actions/setup-dotnet@v4
-      with:
-        dotnet-version: '8.0.x'
+      - name: Setup .NET SDK (Required for C# / Mono)
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
 
-    - name: Compile Godot with C# (Mono) Support
-      run: |
-        scons platform=linuxbsd target=editor dev_build=yes module_mono_enabled=yes -j$(nproc)
+      - name: Compile Godot for Android with C# (Mono) Support
+        run: |
+          # Mono glue kodlarını üret ve Android platformu için derle
+          scons platform=android target=editor dev_build=yes module_mono_enabled=yes -j$(nproc)
 
-    - name: Upload Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: godot-editor-csharp
-        path: bin/*
-        
+      - name: Upload Android Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-android-csharp
+          path: bin/*
+          
