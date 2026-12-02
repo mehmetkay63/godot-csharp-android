@@ -1,4 +1,4 @@
-name: Build Godot Android CSharp
+name: Build Godot Android CSharp yapma
 
 on:
   workflow_dispatch:
