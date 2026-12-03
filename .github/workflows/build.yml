@@ -1,4 +1,4 @@
-name: C++ Game Engine Build
+name: Nova2D Build
 
 on:
   workflow_dispatch:
@@ -11,22 +11,28 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download Repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install C++
+      - name: Install Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y g++
+          sudo apt-get install -y \
+            cmake \
+            ninja-build \
+            libsdl3-dev \
+            g++
 
-      - name: Check Compiler
+      - name: Configure
         run: |
-          g++ --version
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 
-      - name: Compile C++
+      - name: Compile
         run: |
-          g++ -std=c++20 -O2 main.cpp -o game_engine
+          cmake --build build
 
-      - name: Run Game Engine
-        run: |
-          ./game_engine
+      - name: Upload Engine
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nova2D-Linux
+          path: build/Nova2D
