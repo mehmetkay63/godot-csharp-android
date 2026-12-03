@@ -16,7 +16,7 @@ int main(int, char**) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
     const char* glsl = "#version 300 es";
-    const char* fontPath = "Roboto-Regular.ttf";          // APK assets kökü
+    const char* fontPath = "font.ttf";          // APK assets kökü
     Uint32 flags = SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN | SDL_WINDOW_ALLOW_HIGHDPI;
     float uiScale = 1.6f;
 #else
@@ -24,7 +24,7 @@ int main(int, char**) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
     const char* glsl = "#version 330";
-    const char* fontPath = "assets/Roboto-Regular.ttf";
+    const char* fontPath = "assets/font.ttf";
     Uint32 flags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE;
     float uiScale = 1.0f;
 #endif
@@ -38,7 +38,7 @@ int main(int, char**) {
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
     io.IniFilename = nullptr;
 
-    // Türkçe karakterler için TTF font şart (assets/Roboto-Regular.ttf)
+    // Türkçe karakterler için TTF font şart (assets/font.ttf)
     size_t fsize = 0;
     void* fdata = SDL_LoadFile(fontPath, &fsize);
     if (fdata) {
