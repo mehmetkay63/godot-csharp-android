@@ -1,192 +1,32 @@
-name: Godot C++ Android Test
+name: C++ Game Engine Build
 
-'on':
+on:
   workflow_dispatch:
   push:
     branches:
       - main
 
-permissions:
-  contents: read
-
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Project
+      - name: Download Repository
         uses: actions/checkout@v4
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Checkout Godot C++
-        uses: actions/checkout@v4
-        with:
-          repository: godotengine/godot-cpp
-          ref: godot-4.4-stable
-          path: godot-cpp
-          submodules: recursive
-
-      - name: Install Dependencies
+      - name: Install C++
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential scons python3
+          sudo apt-get install -y g++
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
-
-      - name: Install NDK
+      - name: Check Compiler
         run: |
-          sdkmanager --install "ndk;23.2.8568313"
+          g++ --version
 
-      - name: Configure NDK
+      - name: Compile C++
         run: |
-          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/23.2.8568313" >> $GITHUB_ENV
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/23.2.8568313" >> $GITHUB_ENV
+          g++ -std=c++20 -O2 main.cpp -o game_engine
 
-      - name: Create C++ Source Files
+      - name: Run Game Engine
         run: |
-          mkdir -p src bin
-
-          cat > src/Test.h <<'EOF'
-          #ifndef TEST_H
-          #define TEST_H
-
-          #include <godot_cpp/classes/label.hpp>
-
-          namespace godot {
-
-          class Test : public Label {
-              GDCLASS(Test, Label)
-
-          protected:
-              static void _bind_methods();
-
-          public:
-              void _ready() override;
-          };
-
-          }
-
-          #endif
-          EOF
-
-          cat > src/Test.cpp <<'EOF'
-          #include "Test.h"
-
-          using namespace godot;
-
-          void Test::_bind_methods() {
-          }
-
-          void Test::_ready() {
-              set_text("1234");
-          }
-          EOF
-
-          cat > src/register_types.h <<'EOF'
-          #ifndef REGISTER_TYPES_H
-          #define REGISTER_TYPES_H
-
-          #include <godot_cpp/core/class_db.hpp>
-
-          using namespace godot;
-
-          void initialize_test_module(ModuleInitializationLevel level);
-          void uninitialize_test_module(ModuleInitializationLevel level);
-
-          #endif
-          EOF
-
-          cat > src/register_types.cpp <<'EOF'
-          #include "register_types.h"
-          #include "Test.h"
-
-          #include <godot_cpp/godot.hpp>
-
-          using namespace godot;
-
-          void initialize_test_module(ModuleInitializationLevel level) {
-              if (level != MODULE_INITIALIZATION_LEVEL_SCENE) {
-                  return;
-              }
-
-              GDREGISTER_RUNTIME_CLASS(Test);
-          }
-
-          void uninitialize_test_module(ModuleInitializationLevel level) {
-          }
-
-          extern "C" {
-
-          GDExtensionBool GDE_EXPORT test_library_init(
-              GDExtensionInterfaceGetProcAddress get_proc_address,
-              GDExtensionClassLibraryPtr library,
-              GDExtensionInitialization *initialization
-          ) {
-              GDExtensionBinding::InitObject init_obj(
-                  get_proc_address,
-                  library,
-                  initialization
-              );
-
-              init_obj.register_initializer(initialize_test_module);
-              init_obj.register_terminator(uninitialize_test_module);
-              init_obj.set_minimum_library_initialization_level(
-                  MODULE_INITIALIZATION_LEVEL_SCENE
-              );
-
-              return init_obj.init();
-          }
-
-          }
-          EOF
-
-          cat > SConstruct <<'EOF'
-          #!/usr/bin/env python
-
-          env = SConscript("godot-cpp/SConstruct")
-
-          env.Append(CPPPATH=["src/"])
-
-          sources = Glob("src/*.cpp")
-
-          library = env.SharedLibrary(
-              "bin/libtest{}{}".format(
-                  env["suffix"],
-                  env["SHLIBSUFFIX"]
-              ),
-              source=sources
-          )
-
-          env.NoCache(library)
-          Default(library)
-          EOF
-
-          cat > test.gdextension <<'EOF'
-          [configuration]
-
-          entry_symbol = "test_library_init"
-          compatibility_minimum = "4.4"
-
-          [libraries]
-
-          android.release.arm64 = "res://bin/libtest.android.template_release.arm64.so"
-          EOF
-
-      - name: Build C++ Extension
-        run: |
-          scons platform=android target=template_release arch=arm64 -j2
-
-      - name: Upload Compiled Files
-        uses: actions/upload-artifact@v4
-        with:
-          name: Godot-Test-Android
-          path: |
-            bin/
-            test.gdextension
-          if-no-files-found: error
+          ./game_engine
