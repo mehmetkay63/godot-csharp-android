@@ -1,0 +1,46 @@
+name: APK Derle
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Bagimliliklari indir (ImGui + SDL2)
+        run: |
+          git clone --depth 1 -b docking https://github.com/ocornut/imgui.git imgui
+          curl -L -o sdl.tar.gz https://github.com/libsdl-org/SDL/releases/download/release-2.30.9/SDL2-2.30.9.tar.gz
+          tar xzf sdl.tar.gz
+          mv SDL2-2.30.9 SDL
+
+      - name: Android projesini hazirla
+        run: |
+          cp -r SDL/android-project android
+          mkdir -p android/app/jni/src android/app/src/main/assets
+          cp -r SDL android/app/jni/SDL
+          cp -r imgui android/app/jni/imgui
+          cp src/*.cpp src/*.h android/app/jni/src/
+          cp android_files/Android.mk android/app/jni/src/Android.mk
+          cp android_files/Application.mk android/app/jni/Application.mk
+          if ls assets/*.ttf >/dev/null 2>&1; then cp assets/*.ttf android/app/src/main/assets/; else echo "UYARI: assets icinde .ttf font yok, Turkce karakterler gorunmez"; fi
+
+      - name: APK derle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: motor-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          
